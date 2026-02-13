@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="LewareTest/LewareTest.Client/LewareTest.Client.csproj" />
+  <Project Path="LewareTest/LewareTest/LewareTest.csproj" />
+</Solution>

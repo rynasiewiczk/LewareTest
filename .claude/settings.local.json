@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(docker exec:*)",
+      "Bash(docker-compose exec:*)",
+      "Bash(winpty docker exec:*)",
+      "Bash(docker-compose build:*)",
+      "Bash(tee:*)",
+      "Bash(curl:*)"
+    ]
+  }
+}

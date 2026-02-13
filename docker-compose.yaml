@@ -1,0 +1,48 @@
+﻿services:
+  mysql-db:
+    container_name: lewaretest-mysql
+    image: mysql:8.0
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - MYSQL_DATABASE=${MYSQL_DATABASE}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - lewaretest-network
+
+  blazor-app:
+    container_name: lewaretest-app
+    build:
+      context: .
+      dockerfile: LewareTest/LewareTest/Dockerfile
+    ports:
+      - "8080:8080"
+    volumes:
+      - dataprotection-keys:/app/keys
+    environment:
+      - AzureOpenAI__ApiKey=${AZURE_OPENAI_API_KEY}
+      - AzureOpenAI__Endpoint=${AZURE_OPENAI_ENDPOINT}
+      - AzureOpenAI__DeploymentName=${AZURE_OPENAI_DEPLOYMENT}
+      - ConnectionStrings__DefaultConnection=Server=mysql-db;Database=${MYSQL_DATABASE};User=root;Password=${MYSQL_ROOT_PASSWORD}
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - lewaretest-network
+
+networks:
+  lewaretest-network:
+    driver: bridge
+
+volumes:
+  mysql-data:
+  dataprotection-keys:
