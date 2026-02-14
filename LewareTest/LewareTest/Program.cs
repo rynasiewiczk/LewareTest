@@ -1,4 +1,3 @@
-using LewareTest.Client.Pages;
 using LewareTest.Components;
 using LewareTest.Components.Data;
 using LewareTest.Services;
@@ -21,7 +20,7 @@ var mysqlDatabase = Environment.GetEnvironmentVariable("MYSQL_DATABASE") ?? "Age
 var mysqlUser = Environment.GetEnvironmentVariable("MYSQL_USER") ?? "root";
 var mysqlPassword = Environment.GetEnvironmentVariable("MYSQL_ROOT_PASSWORD") ??
                     throw new InvalidOperationException("MYSQL_ROOT_PASSWORD environment variable is required");
-var connectionString = $"Server={mysqlHost};Database={mysqlDatabase};User={mysqlUser};Password={mysqlPassword}";
+var connectionString = $"Server={mysqlHost};Database={mysqlDatabase};User={mysqlUser};Password={mysqlPassword};SslMode=Required";
 
 builder.Services.AddDbContext<ProjectDbContext>(options =>
     options.UseMySQL(connectionString));
