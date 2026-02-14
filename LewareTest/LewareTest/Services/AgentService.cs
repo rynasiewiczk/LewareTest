@@ -21,19 +21,9 @@ public class AgentService
     public AgentService(IConfiguration configuration, ILogger<AgentService> logger, ProjectDbContext dbContext)
     {
         _logger = logger;
-        var endpoint = configuration["AzureOpenAI:Endpoint"];
-        var key = configuration["AzureOpenAI:ApiKey"];
-        var deploymentName = configuration["AzureOpenAI:DeploymentName"];
-
-        _logger.LogInformation("Azure OpenAI Configuration - Endpoint: {Endpoint}, DeploymentName: {DeploymentName}, HasApiKey: {HasKey}",
-            endpoint, deploymentName, !string.IsNullOrEmpty(key));
-
-        if (string.IsNullOrEmpty(endpoint))
-            throw new ArgumentNullException(nameof(endpoint), "AzureOpenAI:Endpoint is not configured");
-        if (string.IsNullOrEmpty(key))
-            throw new ArgumentNullException(nameof(key), "AzureOpenAI:ApiKey is not configured");
-        if (string.IsNullOrEmpty(deploymentName))
-            throw new ArgumentNullException(nameof(deploymentName), "AzureOpenAI:DeploymentName is not configured");
+        var endpoint = Environment.GetEnvironmentVariable("AZURE_OPENAI_ENDPOINT") ?? throw new InvalidOperationException("AZURE_OPENAI_ENDPOINT environment variable is required");
+        var key = Environment.GetEnvironmentVariable("AZURE_OPENAI_API_KEY") ?? throw new InvalidOperationException("AZURE_OPENAI_API_KEY environment variable is required");
+        var deploymentName = Environment.GetEnvironmentVariable("AZURE_OPENAI_DEPLOYMENT") ?? throw new InvalidOperationException("AZURE_OPENAI_DEPLOYMENT environment variable is required");
 
         _chatAgent = new AzureOpenAIClient(
                 new Uri(endpoint),
@@ -66,7 +56,6 @@ public class AgentService
 
     public async Task<AgentsResponse> SendRequestAsync(string message)
     {
-        _logger.LogInformation("SendRequestAsync called with message: {Message}", message);
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -75,27 +64,20 @@ public class AgentService
 
             for (int i = 0; i < CriticIterations; i++)
             {
-                _logger.LogInformation("Chat iteration {Iteration} - sending request to chat agent", i);
                 chatResponse = await _chatAgent.RunAsync(message, cancellationToken: cts.Token);
-                _logger.LogInformation("Chat agent response: {Response}", chatResponse.Text);
-
                 criticResponse = await _chatCriticAgent.RunAsync(chatResponse.Text, cancellationToken: cts.Token);
-                _logger.LogInformation("Critic agent response: {Response}", criticResponse.Text);
-
                 if (IsCriticAnswerApproval(criticResponse))
                 {
-                    _logger.LogInformation("Critic approved response on iteration {Iteration}", i);
                     var agentsResponse = new AgentsResponse(chatResponse, criticResponse, i);
                     return agentsResponse;
                 }
             }
 
-            _logger.LogWarning("Critic did not approve response after {Iterations} iterations", CriticIterations);
             return new AgentsResponse(chatResponse, criticResponse, CriticIterations);
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "Error in SendRequestAsync for message: {Message}", message);
+            _logger.LogError(e, message);
             var chatFailResponse = new AgentResponse(new ChatMessage(new ChatRole("agent"), e.Message));
             var failResponses = new AgentsResponse(chatFailResponse, chatFailResponse, CriticIterations);
             return failResponses;

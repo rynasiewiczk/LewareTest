@@ -6,7 +6,8 @@
       "Bash(winpty docker exec:*)",
       "Bash(docker-compose build:*)",
       "Bash(tee:*)",
-      "Bash(curl:*)"
+      "Bash(curl:*)",
+      "Bash(docker compose build:*)"
     ]
   }
 }

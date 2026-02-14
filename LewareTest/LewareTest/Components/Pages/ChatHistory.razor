@@ -1,31 +1,13 @@
 ﻿@page "/chat_history"
 @using LewareTest.Components.Data
 @using LewareTest.Services
+@attribute [StreamRendering]
 @rendermode InteractiveServer
 @inject MessagesService _messagesService
 
-@code {
-    private readonly List<Message> _messagesCache = new();
-
-    protected override async Task OnInitializedAsync()
-    {
-        await LoadMessagesAsync();
-    }
-
-    private async Task LoadMessagesAsync()
-    {
-        _messagesCache.Clear();
-        await foreach (var conversation in _messagesService.GetAllMessagesAsync())
-        {
-            _messagesCache.Add(conversation);
-        }
-    }
-
-    private List<Message> GetTopMessages(int count) => _messagesCache.Take(count).ToList();
-}
-
 <PageTitle>Chat history</PageTitle>
-<h2>Chat history</h2>
+
+<h3>Chat history</h3>
 
 @if (_messagesCache.Count == 0)
 {
@@ -41,28 +23,50 @@ else
             <th>Date</th>
             <th>Time</th>
             <th aria-label>Sender</th>
-            <th aria-label>Text</th>
+            <th aria-label>Message</th>
             <th aria-label>Iterations</th>
         </tr>
         </thead>
         <tbody>
-        @foreach (var message in GetTopMessages(40))
+        @foreach (var message in GetTopMessages(30))
         {
-        <tr>
-            <td >@message.CreatedAt.ToString("dd/MM/yy")</td>
-            <td >@message.CreatedAt.ToString("HH:mm:ss")</td>
-            <td>@message.Source</td>
-            <td>@message.Text</td>
-            @if (message.CriticReview != null)
-            {
-            <td>@message.CriticReview.Iteration</td>
-            }
-            else
-            {
-            <td>-</td>
-            }
-        </tr>
+            <tr>
+                <td >@message.CreatedAt.ToString("dd/MM/yy")</td>
+                <td >@message.CreatedAt.ToString("HH:mm:ss")</td>
+                <td>@message.Source</td>
+                <td>@message.Text</td>
+                @if (message.CriticReview != null)
+                {
+                    <td>@message.CriticReview.Iteration</td>
+                }
+                else
+                {
+                    <td>-</td>
+                }
+            </tr>
         }
         </tbody>
     </table>
+}
+
+
+@code {
+    private readonly List<Message> _messagesCache = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadMessagesAsync();
+    }
+
+    private async Task LoadMessagesAsync()
+    {
+        _messagesCache.Clear();
+        await foreach (var conversation in _messagesService.GetAllMessagesAsync())
+        {
+            _messagesCache.Add(conversation);
+            StateHasChanged();
+        }
+    }
+
+    private List<Message> GetTopMessages(int count) => _messagesCache.Take(count).ToList();
 }

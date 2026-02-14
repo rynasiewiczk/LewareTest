@@ -2,18 +2,15 @@
 
 using Components.Data;
 using Data;
-using Microsoft.Agents.AI;
 using Microsoft.EntityFrameworkCore;
 
-public class MessagesService(ProjectDbContext _dbContext, AgentService _agentService, ILogger<MessagesService> _logger)
+public class MessagesService(ProjectDbContext _dbContext, AgentService _agentService)
 {
     public const string UserSource = "User";
     public const string AgentSource = "Agent";
 
     public async Task SendAgentRequestAsync(string userText)
     {
-        _logger.LogInformation("SendAgentRequestAsync called with text: {Text}", userText);
-
         var userMessage = new Message
         {
             Text = userText,
@@ -21,9 +18,7 @@ public class MessagesService(ProjectDbContext _dbContext, AgentService _agentSer
             CreatedAt = DateTime.UtcNow,
         };
 
-        _logger.LogInformation("About to call AgentService.SendRequestAsync");
         var agentsResponse = await _agentService.SendRequestAsync(userText);
-        _logger.LogInformation("AgentService.SendRequestAsync completed");
 
         var agentText = agentsResponse.ChatResponse.Text;
         if (agentText.Length > Message.MaxTextLength)

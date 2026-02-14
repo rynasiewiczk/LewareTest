@@ -1,0 +1,80 @@
+﻿@page "/"
+@using LewareTest.Components.Data
+@using LewareTest.Services
+@rendermode InteractiveServer
+@inject MessagesService _messagesService
+
+@code {
+
+    [SupplyParameterFromForm]
+    private string _textField { get; set; } = "";
+
+    private bool _isSubmitting;
+    private readonly List<Message> _messagesCache = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadMessagesAsync();
+    }
+
+    private async Task LoadMessagesAsync()
+    {
+        _messagesCache.Clear();
+        await foreach (var conversation in _messagesService.GetAllMessagesAsync())
+        {
+            _messagesCache.Add(conversation);
+        }
+    }
+
+    private List<Message> GetTopMessages(int count) => _messagesCache.Take(count).ToList();
+
+    private string ButtonText() => _isSubmitting ? "Thinking..." : "Send";
+
+    private async Task SubmitMessage()
+    {
+        if (string.IsNullOrEmpty(_textField))
+        {
+            return;
+        }
+
+        _isSubmitting = true;
+        var requestMessage = _textField.ToString();
+        await _messagesService.SendAgentRequestAsync(requestMessage);
+        await LoadMessagesAsync(); // Reload conversations after adding
+        _isSubmitting = false;
+        StateHasChanged();
+    }
+
+}
+
+<PageTitle>Conversation</PageTitle>
+<h2>Chat with your AI agent</h2>
+
+<div class="input-group mb-3" style="border: 2px solid #235b93 ; width: 50%; border-radius: 10px">
+    <form class="form-control" @onsubmit="@SubmitMessage" @onsubmit:preventDefault="true">
+        <input type="text" class="form-control" @bind="@_textField" @bind:event="oninput" placeholder="Enter your message"/>
+        <button disabled="@_isSubmitting" type="submit" class=" btn btn-primary mt-2">@ButtonText()</button>
+    </form>
+</div>
+<br/>
+<div>
+    <ul>
+        @if (_messagesCache.Count > 10)
+        {
+            <li class="text-md-start" style="color: #2c0b0e">...more messages in history...</li>
+        }
+        @foreach (var message in GetTopMessages(10).OrderBy(m => m.Id))
+        {
+            <li class="message-item">
+                <strong>@message.Source:</strong> @message.Text
+            </li>
+        }
+        @if (_isSubmitting)
+        {
+            <li class="text-sm-left" style="color: #235b93">Thinking<span class="loading-dot">.</span><span class="loading-dot">.</span>
+                <span
+                    class="loading-dot">.</span>
+            </li>
+        }
+    </ul>
+</div>
